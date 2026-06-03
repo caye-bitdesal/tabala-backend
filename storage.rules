@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// Craft rules based on data in your Firestore database
+// allow write: if firestore.get(
+//    /databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin;
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /events/{eventId}/{imageName} {
+      allow read: if isAuthenticated();
+      allow write: if isMestreOrAdmin();
+    }
+    match /groups/{groupId}/{imageName} {
+      allow read: if isAuthenticated();
+      allow write: if isMestreOrAdmin();
+    }
+  }
+}
