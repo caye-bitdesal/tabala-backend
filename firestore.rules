@@ -3,7 +3,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helpers
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -19,99 +18,44 @@ service cloud.firestore {
     function isMestreOrAdmin() {
       return isMestre() || isAdmin();
     }
-    function userBelongsToGroup(groupId) {
-      return isAuthenticated() && request.auth.token.groupId == groupId;
+    function isValidGeoPoint(value) {
+      return value is latlng;
     }
-    function isGroupAdminOrAdmin(groupId) {
-      // group-level owner/mains could be represented in custom claims or group doc; here prefer custom claim
-      return isAuthenticated() && (request.auth.token.groupId == groupId && request.auth.token.groupRole in ['owner','admin']) || isAdmin();
-    }
-
-    // Common field validators
-    function isValidColor(c) {
-      return c is int;
-    }
-    function isNonEmptyString(s) {
-      return s is string && s.size() > 0;
+    function isStringList(value) {
+      return value is list && value.size() >= 0;
     }
 
-    // USERS
     match /users/{userId} {
       allow read: if isAuthenticated() && (isAdmin() || authUid() == userId);
       allow create: if isAuthenticated() && authUid() == userId
-        && request.resource.data.keys().hasAll(['name','email'])
+        && request.resource.data.keys().hasAll(['name', 'email'])
         && request.resource.data.name is string
-        && request.resource.data.email is string
-        // prevent client from setting role/group/admin claims
-        && !(request.resource.data.keys().hasAny(['role','group','isAdmin','uid']));
-      allow update: if isAuthenticated() && (isAdmin() || authUid() == userId)
-        // disallow changing uid, role, emailVerified flags from client
-        && !('uid' in request.resource.data) 
-        && !(request.resource.data.keys().hasAny(['isAdmin','emailVerified','role','group']))
-        // allow only certain updatable fields
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'name','lastNames','phoneNumber','aboutMe','achievements','events','figures','email'
-        ]);
+        && request.resource.data.email is string;
+      allow update: if isAuthenticated() && (isAdmin() || authUid() == userId);
       allow delete: if isAdmin();
     }
 
-    // EVENTS
     match /events/{eventId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && (
-          // either admin or group member/mestre creating within their group
-          isAdmin() ||
-          (request.resource.data.groupId is int && userBelongsToGroup(request.resource.data.groupId))
-        )
-        && request.resource.data.name is string
-        && request.resource.data.location is map;
-      allow update, delete: if isAuthenticated() && (
-          isAdmin() ||
-          // mestre or group admin for the group's events
-          (isMestre() && resource.data.groupId == request.auth.token.groupId) ||
-          isGroupAdminOrAdmin(resource.data.groupId)
-        );
-      // Protect immutable fields on update (eg: id assigned server-side)
-      allow update: if request.resource.data.id == resource.data.id || !(request.resource.data.keys().hasAny(['id']));
-    }
-
-    // GROUPS
-    match /groups/{groupId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && isAdmin();
-      allow update: if isAuthenticated() && (
-          isAdmin() ||
-          // group owners/admins allowed (assumed stored in custom claim)
-          (request.auth.token.groupId == int(groupId) && request.auth.token.groupRole in ['owner','admin'])
-        );
-      allow delete: if isAdmin();
-    }
-
-    // ACHIEVEMENTS
-    match /achievements/{achievementId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create, update, delete: if isAuthenticated() && isMestreOrAdmin();
-      // basic shape enforcement
-      allow create: if request.resource.data.keys().hasAll(['title','year']) 
-        && request.resource.data.title is string
-        && request.resource.data.year is timestamp || request.resource.data.year is int;
     }
 
-    // FIGURES
+    match /groups/{groupId} {
+      allow read: if true;
+      allow create, update, delete: if isAuthenticated() && isMestreOrAdmin();
+    }
+
+    match /achievements/{achievementId} {
+      allow read: if true;
+      allow create, update, delete: if isAuthenticated() && isMestreOrAdmin();
+    }
+
     match /figures/{figureId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && isMestreOrAdmin()
-        && request.resource.data.name is string;
-      allow update, delete: if isAuthenticated() && isMestreOrAdmin();
-      // nested lists (bases, alcadors, etc.) must be arrays of userIds (strings)
-      allow create, update: if !(
-        request.resource.data.keys().hasAny(['bases']) && !(request.resource.data.bases is list)
-      );
+      allow read: if true;
+      allow create, update, delete: if isAuthenticated() && isMestreOrAdmin();
     }
 
-    // Collections nested under other docs (example: users/{uid}/private...)
     match /{document=**} {
-      // default deny (explicit rules above override)
       allow read, write: if false;
     }
   }

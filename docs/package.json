@@ -1,0 +1,7 @@
+{
+  "name": "tabala-api-docs",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve . -p 8080"
+  }
+}

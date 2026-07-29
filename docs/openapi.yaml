@@ -1,0 +1,907 @@
+openapi: 3.0.3
+info:
+  title: Tabala API
+  description: |
+    API REST de Tabala sobre Firebase Cloud Functions (gen2).
+
+    ## Autenticación
+    Endpoints de escritura requieren header `Authorization: Bearer <firebase-id-token>`.
+
+    Roles: `normal`, `mestre`, `admin`.
+
+    ## Tipos especiales
+    - **Referencia**: ID de documento (string), p. ej. `"abc123"`
+    - **Referencia[]**: array de IDs, p. ej. `["id1", "id2"]`
+    - **GeoPoint**: `{ "latitude": 39.937, "longitude": -0.101 }`
+    - **Timestamp**: string ISO 8601 (`"2024-06-15T00:00:00.000Z"`) o año (`2024`)
+  version: 1.0.0
+  contact:
+    name: Tabala
+
+servers:
+  - url: https://europe-southwest1-tabala-4dece.cloudfunctions.net/api/v1
+    description: Producción (Cloud Function `api`)
+  - url: http://127.0.0.1:5001/tabala-4dece/europe-southwest1/api/v1
+    description: Emulador local
+
+tags:
+  - name: events
+    description: Eventos (lectura pública)
+  - name: groups
+    description: Collas / grupos (lectura pública)
+  - name: achievements
+    description: Logros (lectura pública)
+  - name: figures
+    description: Figuras (lectura pública)
+  - name: users
+    description: Usuarios (lectura autenticada)
+  - name: admin
+    description: Administración
+
+paths:
+  /events:
+    get:
+      tags: [events]
+      summary: Listar eventos
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/startAfter'
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListResponse'
+    post:
+      tags: [events]
+      summary: Crear evento
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '201':
+          description: Evento creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+
+  /events/{id}:
+    get:
+      tags: [events]
+      summary: Obtener evento
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [events]
+      summary: Actualizar evento
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+    delete:
+      tags: [events]
+      summary: Eliminar evento
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+
+  /groups:
+    get:
+      tags: [groups]
+      summary: Listar grupos
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/startAfter'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupListResponse'
+    post:
+      tags: [groups]
+      summary: Crear grupo
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupInput'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+
+  /groups/{id}:
+    get:
+      tags: [groups]
+      summary: Obtener grupo
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+    put:
+      tags: [groups]
+      summary: Actualizar grupo
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+    delete:
+      tags: [groups]
+      summary: Eliminar grupo
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+
+  /achievements:
+    get:
+      tags: [achievements]
+      summary: Listar logros
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/startAfter'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AchievementListResponse'
+    post:
+      tags: [achievements]
+      summary: Crear logro
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AchievementInput'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+
+  /achievements/{id}:
+    get:
+      tags: [achievements]
+      summary: Obtener logro
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Achievement'
+    put:
+      tags: [achievements]
+      summary: Actualizar logro
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AchievementInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Achievement'
+    delete:
+      tags: [achievements]
+      summary: Eliminar logro
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+
+  /figures:
+    get:
+      tags: [figures]
+      summary: Listar figuras
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/startAfter'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FigureListResponse'
+    post:
+      tags: [figures]
+      summary: Crear figura
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FigureInput'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+
+  /figures/{id}:
+    get:
+      tags: [figures]
+      summary: Obtener figura
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Figure'
+    put:
+      tags: [figures]
+      summary: Actualizar figura
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FigureInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Figure'
+    delete:
+      tags: [figures]
+      summary: Eliminar figura
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+
+  /users:
+    get:
+      tags: [users]
+      summary: Listar usuarios (solo admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/startAfter'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+    post:
+      tags: [users]
+      summary: Crear usuario
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateResponse'
+
+  /users/{id}:
+    get:
+      tags: [users]
+      summary: Obtener usuario
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    put:
+      tags: [users]
+      summary: Actualizar usuario (propio perfil o admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    delete:
+      tags: [users]
+      summary: Eliminar usuario
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+
+  /admin/set-role:
+    post:
+      tags: [admin]
+      summary: Asignar rol a un usuario (solo admin)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uid, role]
+              properties:
+                uid:
+                  type: string
+                role:
+                  type: string
+                  enum: [normal, mestre, admin]
+                groupId:
+                  oneOf:
+                    - type: string
+                    - type: integer
+                    - type: 'null'
+                groupRole:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Rol actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  uid:
+                    type: string
+                  claims:
+                    type: object
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    startAfter:
+      name: startAfter
+      in: query
+      description: ID del último documento para paginación
+      schema:
+        type: string
+
+  responses:
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+    CreateResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        message:
+          type: string
+
+    DeleteResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        message:
+          type: string
+
+    GeoPoint:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+
+    Achievement:
+      type: object
+      properties:
+        id:
+          type: string
+        logo:
+          type: string
+          format: uri
+        subtitle:
+          type: string
+        title:
+          type: string
+        year:
+          type: string
+          format: date-time
+
+    AchievementInput:
+      type: object
+      required: [title, year]
+      properties:
+        logo:
+          type: string
+          format: uri
+        subtitle:
+          type: string
+        title:
+          type: string
+        year:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: integer
+
+    AchievementListResponse:
+      type: object
+      properties:
+        achievements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Achievement'
+        lastId:
+          type: string
+          nullable: true
+
+    Figure:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        mestre:
+          type: string
+          description: User ID
+        bases:
+          type: string
+          description: User ID
+        alcadors:
+          type: array
+          items:
+            type: string
+        contrafort:
+          type: array
+          items:
+            type: string
+        escala:
+          type: array
+          items:
+            type: string
+        mans:
+          type: array
+          items:
+            type: string
+        passador:
+          type: array
+          items:
+            type: string
+        segon:
+          type: array
+          items:
+            type: string
+        terc:
+          type: array
+          items:
+            type: string
+        xicalla:
+          type: array
+          items:
+            type: string
+
+    FigureInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        mestre:
+          type: string
+        bases:
+          type: string
+        alcadors:
+          type: array
+          items:
+            type: string
+        contrafort:
+          type: array
+          items:
+            type: string
+        escala:
+          type: array
+          items:
+            type: string
+        mans:
+          type: array
+          items:
+            type: string
+        passador:
+          type: array
+          items:
+            type: string
+        segon:
+          type: array
+          items:
+            type: string
+        terc:
+          type: array
+          items:
+            type: string
+        xicalla:
+          type: array
+          items:
+            type: string
+
+    FigureListResponse:
+      type: object
+      properties:
+        figures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Figure'
+        lastId:
+          type: string
+          nullable: true
+
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+          format: uri
+        gallery:
+          type: array
+          items:
+            type: string
+            format: uri
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+        figures:
+          type: array
+          items:
+            type: string
+          description: Figure IDs
+
+    EventInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+          format: uri
+        gallery:
+          type: array
+          items:
+            type: string
+            format: uri
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+        figures:
+          type: array
+          items:
+            type: string
+
+    EventListResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        lastId:
+          type: string
+          nullable: true
+
+    Group:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        subtitle:
+          type: string
+        contact:
+          type: string
+        foundation:
+          type: integer
+        history:
+          type: string
+        image:
+          type: string
+          format: uri
+        logo:
+          type: string
+          format: uri
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+        faixa:
+          type: array
+          items:
+            type: string
+        shirt:
+          type: array
+          items:
+            type: string
+        trousers:
+          type: array
+          items:
+            type: string
+        achievementsIds:
+          type: array
+          items:
+            type: string
+        eventIds:
+          type: array
+          items:
+            type: string
+        memberIds:
+          type: array
+          items:
+            type: string
+
+    GroupInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        subtitle:
+          type: string
+        contact:
+          type: string
+        foundation:
+          type: integer
+        history:
+          type: string
+        image:
+          type: string
+          format: uri
+        logo:
+          type: string
+          format: uri
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+        faixa:
+          type: array
+          items:
+            type: string
+        shirt:
+          type: array
+          items:
+            type: string
+        trousers:
+          type: array
+          items:
+            type: string
+        achievementsIds:
+          type: array
+          items:
+            type: string
+        eventIds:
+          type: array
+          items:
+            type: string
+        memberIds:
+          type: array
+          items:
+            type: string
+
+    GroupListResponse:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+        lastId:
+          type: string
+          nullable: true
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        lastNames:
+          type: string
+        email:
+          type: string
+        phoneNumber:
+          type: string
+        aboutMe:
+          type: string
+        role:
+          type: string
+          enum: [normal, mestre, admin]
+        groupId:
+          type: string
+        achievementsIds:
+          type: array
+          items:
+            type: string
+        eventIds:
+          type: array
+          items:
+            type: string
+        figureIds:
+          type: array
+          items:
+            type: string
+
+    UserInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+        lastNames:
+          type: string
+        email:
+          type: string
+        phoneNumber:
+          type: string
+        aboutMe:
+          type: string
+        role:
+          type: string
+          enum: [normal, mestre, admin]
+        groupId:
+          type: string
+        achievementsIds:
+          type: array
+          items:
+            type: string
+        eventIds:
+          type: array
+          items:
+            type: string
+        figureIds:
+          type: array
+          items:
+            type: string
+
+    UserListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        lastId:
+          type: string
+          nullable: true
